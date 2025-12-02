@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Cloud - {{ folder.name }}</title>
+</head>
+<body>
+    <h1>Carpeta: {{ folder.name }}</h1>
+    
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+            <div class="message {% if message.tags %}{{ message.tags }}{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    {% if folder.parent %}
+        <p>Padre: <a href="{% url 'tarea1:folder_detail' folder.parent.id %}">{{ folder.parent.name }}</a></p>
+    {% else %}
+        <p><a href="{% url 'tarea1:index' %}">Volver a root</a></p>
+    {% endif %}
+
+    <h2>Subcarpetas</h2>
+    <ul>
+    {% for f in folders %}
+        <li>
+            <a href="{% url 'tarea1:folder_detail' f.id %}">{{ f.name }}</a>
+            <div>
+                <form method="post" action="{% url 'tarea1:folder_rename' f.id %}" style="display:inline">
+                    {% csrf_token %}
+                    <input type="text" name="name" placeholder="Nuevo nombre" required>
+                    <button type="submit">Renombrar</button>
+                </form>
+                <form method="post" action="{% url 'tarea1:folder_move' f.id %}" style="display:inline">
+                    {% csrf_token %}
+                    <select name="parent">
+                        <option value="">(root)</option>
+                        {% for opt in all_folders %}
+                            {% if opt.id != f.id %}
+                                <option value="{{ opt.id }}">{{ opt.name }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                    <button type="submit">Mover</button>
+                </form>
+                <form method="post" action="{% url 'tarea1:folder_copy' f.id %}" style="display:inline">
+                    {% csrf_token %}
+                    <select name="parent">
+                        <option value="">(root)</option>
+                        {% for opt in all_folders %}
+                            <option value="{{ opt.id }}">{{ opt.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit">Copiar</button>
+                </form>
+                <form method="post" action="{% url 'tarea1:folder_delete' f.id %}" style="display:inline">
+                    {% csrf_token %}
+                    <button type="submit" onclick="return confirm('Eliminar carpeta y su contenido?')">Eliminar</button>
+                </form>
+            </div>
+        </li>
+    {% empty %}
+        <li>(no hay subcarpetas)</li>
+    {% endfor %}
+    </ul>
+
+    <h2>Archivos</h2>
+    <ul>
+    {% for a in files %}
+        <li>
+            <a href="{% url 'tarea1:file_detail' a.id %}">{{ a.name }}</a>
+            <div>
+                <form method="post" action="{% url 'tarea1:file_rename' a.id %}" style="display:inline">
+                    {% csrf_token %}
+                    <input type="text" name="name" placeholder="Nuevo nombre" required>
+                    <button type="submit">Renombrar</button>
+                </form>
+                <form method="post" action="{% url 'tarea1:file_move' a.id %}" style="display:inline">
+                    {% csrf_token %}
+                    <select name="parent">
+                        <option value="">(root)</option>
+                        {% for opt in all_folders %}
+                            {% if opt.id != current_folder_id %}
+                                <option value="{{ opt.id }}">{{ opt.name }}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                    <button type="submit">Mover</button>
+                </form>
+                <form method="post" action="{% url 'tarea1:file_copy' a.id %}" style="display:inline">
+                    {% csrf_token %}
+                    <select name="parent">
+                        <option value="">(root)</option>
+                        {% for opt in all_folders %}
+                            <option value="{{ opt.id }}">{{ opt.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit">Copiar</button>
+                </form>
+                <form method="post" action="{% url 'tarea1:file_delete' a.id %}" style="display:inline">
+                    {% csrf_token %}
+                    <button type="submit" onclick="return confirm('Eliminar archivo?')">Eliminar</button>
+                </form>
+            </div>
+        </li>
+    {% empty %}
+        <li>(no hay archivos)</li>
+    {% endfor %}
+    </ul>
+
+    <h3>Crear subcarpeta</h3>
+    <form method="post" action="{% url 'tarea1:create_folder' %}">
+        {% csrf_token %}
+        <input type="hidden" name="parent" value="{{ folder.id }}">
+        <input type="text" name="name" placeholder="Nombre" required>
+        <button type="submit">Crear</button>
+    </form>
+
+    <h3>Subir archivos a esta carpeta</h3>
+    <form method="post" action="{% url 'tarea1:upload_files' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label>Subir a carpeta:</label>
+        <select name="folder">
+            <option value="">(root)</option>
+            {% for other in all_folders %}
+                <option value="{{ other.id }}" {% if other.id == folder.id %}selected{% endif %}>{{ other.name }}</option>
+            {% endfor %}
+        </select>
+        <input type="file" name="files" multiple required>
+        <button type="submit">Subir</button>
+    </form>
+
+    <p><a href="{% url 'tarea1:index' %}">Volver a root</a></p>
+</body>
+</html>
